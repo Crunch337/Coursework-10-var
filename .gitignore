@@ -17,6 +17,15 @@ cmake_install.cmake
 install_manifest.txt
 compile_commands.json
 
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated report artefacts
+docs/~$*
+
 # Archives and assignment docs
 *.zip
 *.pdf

@@ -1,13 +1,21 @@
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
+
+# Каталоги проекта (скрипт можно запускать из любой текущей директории).
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_FILE = PROJECT_ROOT / "data" / "results.csv"
+FIGURES_DIR = PROJECT_ROOT / "docs" / "figures"
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
 # Set style
 plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
 plt.rcParams['axes.edgecolor'] = '#cccccc'
 plt.rcParams['axes.linewidth'] = 0.8
 
-df = pd.read_csv('results.csv')
+df = pd.read_csv(DATA_FILE)
 
 # Chart 1: Profit comparison
 fig, ax = plt.subplots(figsize=(10, 6), dpi=300)
@@ -54,9 +62,9 @@ ax.annotate('ОПТИМУМ при [0, 12]:\nПорог <= 20 ед.',
             ha='center', fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="#e3f2fd", ec="#1565c0", lw=1.5))
 
 plt.tight_layout()
-plt.savefig('profit_comparison.png', dpi=300)
+plt.savefig(FIGURES_DIR / 'profit_comparison.png', dpi=300)
 plt.close()
-print("Saved profit_comparison.png")
+print(f"Saved {FIGURES_DIR / 'profit_comparison.png'}")
 
 # Chart 2: 2x2 Multi-metric analysis
 fig, axes = plt.subplots(2, 2, figsize=(14, 10), dpi=300)
@@ -114,6 +122,6 @@ ax.legend(fontsize=9)
 
 plt.suptitle('Комплексный анализ показателей управления запасами\n(Зависимость от порога заказа и интенсивности спроса)', fontsize=14, fontweight='bold', y=0.995)
 plt.tight_layout()
-plt.savefig('tradeoff_analysis.png', dpi=300)
+plt.savefig(FIGURES_DIR / 'tradeoff_analysis.png', dpi=300)
 plt.close()
-print("Saved tradeoff_analysis.png")
+print(f"Saved {FIGURES_DIR / 'tradeoff_analysis.png'}")

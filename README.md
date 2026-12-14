@@ -86,11 +86,11 @@
 
 #### 2.4. Диаграмма по сравнению прибыли всех 6 вариантов
 
-![Сравнение средней годовой прибыли](profit_comparison.png)
+![Сравнение средней годовой прибыли](docs/figures/profit_comparison.png)
 
 *Рис. 1. Сравнение средней годовой чистой прибыли по всем 6 вариантам входных данных*
 
-![Комплексный анализ показателей управления запасами](tradeoff_analysis.png)
+![Комплексный анализ показателей управления запасами](docs/figures/tradeoff_analysis.png)
 
 *Рис. 2. Комплексный анализ компромисса: чистая прибыль, потерянные продажи, затраты на хранение и средний остаток*
 
@@ -128,20 +128,52 @@
 
 ---
 
-### 3. Сборка и запуск проекта
+### 3. Архитектура и сборка проекта
 
-#### Сборка:
-* **Windows**: `build.bat` (или `g++ -O3 -std=c++17 main.cpp -o store_sim.exe`).
-* **Linux / macOS**: `make` (с использованием `Makefile`).
+Исходный код намеренно сжат до трёх файлов, чтобы его было удобно проверять вручную:
 
-#### Запуск:
-* **Windows**: `run.bat` или прямой вызов `.\store_sim.exe`.
-* **Linux / macOS**: `./store_sim.exe`.
+* `store_sim.hpp` — все объявления классов, структур и вспомогательных функций.
+* `store_sim.cpp` — реализации классов и встроенные проверки `runSelfTests()`.
+* `main.cpp` — точка входа и обработка режима `--test`.
+* `CMakeLists.txt` — сборка проекта и регистрация CTest-проверки.
+* `scripts/` — скрипты построения графиков и генерации `.docx`-отчёта.
+* `docs/` — отчёты и рисунки (`docs/figures/`).
+* `data/results.csv` — результаты моделирования по 6 вариантам.
+
+Классы: `ModelConfig`, `InventoryPolicy`, `DemandProfile`, `StoreSimulator`, `MonteCarloEngine`, `ConsoleReport`, `CsvExporter`, `CliOptions`/`CliParser`, `Application`, `TextUtils` и структуры результатов.
+
+#### Сборка и тестирование через CMake:
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+```
+
+Встроенные тесты также можно запустить напрямую: `build\bin\store_sim.exe --test` (Windows) или `./build/bin/store_sim --test` (Linux/macOS).
+
+* **Windows**: `build.bat` (сборка), `run.bat` (запуск), `run.bat --demo` / `run.bat --sim` / `run.bat --test`.
+* **Linux / macOS**: `make`, `make run`, `make test`.
+* **macOS, универсальный бинарник (Intel + Apple Silicon):**
+  ```bash
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSTORESIM_MACOS_UNIVERSAL=ON
+  cmake --build build --parallel
+  ```
+
+После сборки исполняемый файл находится в `build/bin/store_sim.exe` (Windows) или `build/bin/store_sim` (Linux/macOS).
+
+#### Генерация графиков и отчёта:
+```bash
+python scripts/generate_plots.py
+python scripts/build_full_report.py
+```
 
 #### Аргументы командной строки:
 * `--demo` — запуск пошаговой валидации контрольного примера (10 дней).
 * `--sim` — запуск только статистической симуляции Монте-Карло.
+* `--test` — выполнение встроенных проверок корректности модели.
 * `--experiments <N>` — число годичных прогонов (по умолчанию 1000).
 * `--seed <N>` — фиксация начального значения ГСЧ (по умолчанию 12345).
+* `--output <path>` — путь к CSV-файлу результатов (по умолчанию `data/results.csv`).
+* `--help`, `-h` — справка по аргументам.
 
-Подробный академический отчёт доступен в файле [REPORT_VARIANT_10.docx](REPORT_VARIANT_10.docx) и [REPORT_VARIANT_10.md](REPORT_VARIANT_10.md).
+Подробный академический отчёт доступен в файлах [docs/REPORT_VARIANT_10.docx](docs/REPORT_VARIANT_10.docx) и [docs/REPORT_VARIANT_10.md](docs/REPORT_VARIANT_10.md).

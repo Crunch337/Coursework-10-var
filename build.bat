@@ -1,9 +1,17 @@
 @echo off
 chcp 65001 > nul
-echo Компиляция программы управления товарными запасами (Вариант 10)...
-g++ -O3 -std=c++17 main.cpp -o store_sim.exe
-if %ERRORLEVEL% EQU 0 (
-    echo [УСПЕХ] Программа успешно скомпилирована: store_sim.exe
-) else (
-    echo [ОШИБКА] Сбой компиляции! Убедитесь, что g++ установлен и доступен в PATH.
-)
+cd /d "%~dp0"
+
+echo Настройка и сборка проекта через CMake...
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+if errorlevel 1 goto :error
+
+cmake --build build --config Release --parallel
+if errorlevel 1 goto :error
+
+echo [УСПЕХ] Программа собрана: build\bin\store_sim.exe
+exit /b 0
+
+:error
+echo [ОШИБКА] Сборка не удалась. Убедитесь, что CMake и компилятор C++17 доступны в PATH.
+exit /b 1

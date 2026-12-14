@@ -1,16 +1,17 @@
-CXX = g++
-CXXFLAGS = -O3 -std=c++17 -Wall -Wextra
-TARGET = store_sim.exe
+CMAKE ?= cmake
+BUILD_DIR ?= build
 
-all: $(TARGET)
+all:
+	$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
+	$(CMAKE) --build $(BUILD_DIR) --parallel
 
-$(TARGET): main.cpp
-	$(CXX) $(CXXFLAGS) main.cpp -o $(TARGET)
+run: all
+	./$(BUILD_DIR)/bin/store_sim
 
-run: $(TARGET)
-	./$(TARGET)
+test: all
+	ctest --test-dir $(BUILD_DIR) -C Release --output-on-failure
 
 clean:
-	rm -f $(TARGET) *.o results.csv
+	$(CMAKE) -E rm -rf $(BUILD_DIR)
 
-.PHONY: all run clean
+.PHONY: all run test clean

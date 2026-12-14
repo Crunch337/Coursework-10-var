@@ -1,11 +1,17 @@
 # -*- coding: utf-8 -*-
-import os
+from pathlib import Path
+
 import docx
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
 from docx.oxml import parse_xml, OxmlElement
 from docx.oxml.ns import nsdecls, qn
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DOCS_DIR = PROJECT_ROOT / "docs"
+FIGURES_DIR = DOCS_DIR / "figures"
+DEFAULT_OUTPUT = DOCS_DIR / "REPORT_VARIANT_10.docx"
 
 def set_cell_background(cell, hex_color):
     shading_elm = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
@@ -30,7 +36,7 @@ def set_table_borders(table, color="D3D3D3", sz="4", val="single"):
     )
     tblPr.append(borders)
 
-def build_docx(filename="REPORT_VARIANT_10.docx"):
+def build_docx(filename=DEFAULT_OUTPUT):
     doc = docx.Document()
 
     # Page Margins
@@ -47,6 +53,14 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
     normal_style.font.color.rgb = RGBColor(0x22, 0x22, 0x22)
     normal_style.paragraph_format.line_spacing = 1.15
     normal_style.paragraph_format.space_after = Pt(4)
+
+    # Заголовки оформляем тем же шрифтом, что и основной текст.
+    for style_name in ("Heading 1", "Heading 2", "Heading 3"):
+        heading_style = doc.styles[style_name]
+        heading_style.font.name = "Times New Roman"
+        rfonts = heading_style.element.get_or_add_rPr().get_or_add_rFonts()
+        for attr in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+            rfonts.attrib.pop(qn(f"w:{attr}"), None)
 
     # Colors
     PRIMARY_COLOR = RGBColor(0x1B, 0x36, 0x5D) # Navy
@@ -76,7 +90,7 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
         return p
 
     def add_h1(text):
-        p = doc.add_paragraph()
+        p = doc.add_paragraph(style='Heading 1')
         p.paragraph_format.space_before = Pt(14)
         p.paragraph_format.space_after = Pt(4)
         run = p.add_run(text)
@@ -86,7 +100,7 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
         return p
 
     def add_h2(text):
-        p = doc.add_paragraph()
+        p = doc.add_paragraph(style='Heading 2')
         p.paragraph_format.space_before = Pt(10)
         p.paragraph_format.space_after = Pt(3)
         run = p.add_run(text)
@@ -96,7 +110,7 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
         return p
 
     def add_h3(text):
-        p = doc.add_paragraph()
+        p = doc.add_paragraph(style='Heading 3')
         p.paragraph_format.space_before = Pt(6)
         p.paragraph_format.space_after = Pt(2)
         run = p.add_run(text)
@@ -137,19 +151,104 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
         r_txt.italic = True
         return p
 
-    # --- TITLE SECTION ---
-    add_title("ОТЧЁТ ПО КУРСОВОЙ РАБОТЕ")
-    add_subtitle("по дисциплине «Моделирование систем» (3 семестр)\nТема: «Исследование способов пополнения товарных запасов магазина»\n(Вариант № 10)")
+    def add_centered_line(text="", bold=False, size=11, space_after=2):
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(space_after)
+        if text:
+            run = p.add_run(text)
+            run.bold = bold
+            run.font.size = Pt(size)
+        return p
 
-    p_team = doc.add_paragraph()
-    p_team.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_team.paragraph_format.space_after = Pt(14)
-    r_team = p_team.add_run("Состав студенческой бригады:\n")
-    r_team.bold = True
-    p_team.add_run("• Ева (Eva) — математическая формализация, базовая модель склада и контрольный пример\n"
-                   "• Крис (Chris) — имитационное моделирование методом Монте-Карло, синхронизация спроса (CRN)\n"
-                   "• Вова (Vova, view321) — автоматизация сборки, консольный интерфейс, расчёт показателей и визуализация\n"
-                   "• Сергей (Sergey) — экономический анализ, модуль генерации графиков, экспорт данных и аналитический отчёт")
+    def add_right_line(text="", bold=False, size=11):
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        p.paragraph_format.space_after = Pt(2)
+        if text:
+            run = p.add_run(text)
+            run.bold = bold
+            run.font.size = Pt(size)
+        return p
+
+    def add_title_page():
+        logo_path = FIGURES_DIR / "mai_logo.png"
+        if logo_path.exists():
+            p_logo = doc.add_paragraph()
+            p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_logo.paragraph_format.space_after = Pt(4)
+            p_logo.add_run().add_picture(str(logo_path), width=Inches(1.1))
+
+        add_centered_line("МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ", bold=True, size=10)
+        add_centered_line("РОССИЙСКОЙ ФЕДЕРАЦИИ", bold=True, size=10)
+        add_centered_line("ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ АВТОНОМНОЕ ОБРАЗОВАТЕЛЬНОЕ", size=9.5)
+        add_centered_line("УЧРЕЖДЕНИЕ ВЫСШЕГО ОБРАЗОВАНИЯ", size=9.5)
+        add_centered_line("«МОСКОВСКИЙ АВИАЦИОННЫЙ ИНСТИТУТ", bold=True, size=11)
+        add_centered_line("(национальный исследовательский университет)»", bold=True, size=11)
+        add_centered_line("", space_after=8)
+        add_centered_line("Факультет №3 «Системы управления и информационные технологии»", size=11)
+        add_centered_line("Кафедра № 304 «Вычислительные машины, системы и сети»", size=11)
+        for _ in range(4):
+            add_centered_line("", space_after=2)
+
+        add_centered_line("ОТЧЁТ ПО КУРСОВОЙ РАБОТЕ", bold=True, size=16, space_after=6)
+        add_centered_line("по учебной дисциплине «Моделирование систем»", size=12, space_after=4)
+        add_centered_line("по теме", size=12, space_after=4)
+        add_centered_line("«Исследование способов пополнения товарных запасов магазина»",
+                          bold=True, size=13, space_after=4)
+        add_centered_line("(Вариант № 10)", size=12, space_after=10)
+        add_centered_line("", space_after=6)
+
+        add_right_line("Выполнили студенты группы М3О–207БВ–25:", bold=True)
+        for name in ("Шман В. В.", "Можаев С. В.", "Федорус Е. П.", "Калягина К. М."):
+            add_right_line(name)
+        add_right_line("")
+        add_right_line("Проверил: Максимов Е. Д.")
+
+        for _ in range(5):
+            add_centered_line("", space_after=2)
+        add_centered_line("Москва", size=11)
+        add_centered_line("2026 год", size=11)
+        doc.add_page_break()
+
+    def add_toc():
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_after = Pt(8)
+        run = p.add_run("Содержание")
+        run.bold = True
+        run.font.size = Pt(14)
+        run.font.color.rgb = PRIMARY_COLOR
+
+        p_field = doc.add_paragraph()
+        run = p_field.add_run()
+        fld_begin = OxmlElement('w:fldChar')
+        fld_begin.set(qn('w:fldCharType'), 'begin')
+        instr = OxmlElement('w:instrText')
+        instr.set(qn('xml:space'), 'preserve')
+        instr.text = ' TOC \\o "1-3" \\h \\z \\u '
+        fld_separate = OxmlElement('w:fldChar')
+        fld_separate.set(qn('w:fldCharType'), 'separate')
+        placeholder = OxmlElement('w:t')
+        placeholder.text = "Оглавление будет обновлено при открытии документа."
+        fld_end = OxmlElement('w:fldChar')
+        fld_end.set(qn('w:fldCharType'), 'end')
+        run._r.append(fld_begin)
+        run._r.append(instr)
+        run._r.append(fld_separate)
+        run._r.append(placeholder)
+        run._r.append(fld_end)
+
+        settings = doc.settings.element
+        update = OxmlElement('w:updateFields')
+        update.set(qn('w:val'), 'true')
+        settings.append(update)
+        doc.add_page_break()
+
+    # --- TITLE PAGE AND TABLE OF CONTENTS ---
+    add_title_page()
+    add_toc()
 
     # --- SECTION 1 ---
     add_h1("1. Постановка задачи и формализация модели")
@@ -264,7 +363,7 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
     add_p("Итоговая балансовая верификация контрольного примера за 10 дней:")
     add_bullet("93 единицы товара.", "Суммарный поступивший спрос: ")
     add_bullet("87 единиц. Совокупный маржинальный доход: 87 × 40 руб. = 3 480 руб.", "Успешно реализовано: ")
-    add_bullet("6 единиц (4 ед. в день 4 и 2 ед. в день 9 из-за задержки поставки на 3 дня).", "Потерянный спрос: ")
+    add_bullet("6 единиц (4 ед. в день 4 и 2 ед. в день 9 из-за 3-дневного срока поставки).", "Потерянный спрос: ")
     add_bullet("2 поставки (день 2 и день 7). Совокупные затраты: 2 × 100 руб. = 200 руб.", "Оформлено заказов: ")
     add_bullet("32 + 18 + 8 + 0 + 35 + 23 + 15 + 4 + 0 + 33 = 168 руб.", "Суммарные затраты на хранение: ")
     add_bullet("3 480 - 200 - 168 = 3 112 руб.", "Итоговая чистая прибыль по балансу: ")
@@ -339,7 +438,7 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
          "• Средняя прибыль в год: 44 353.58 руб.\n"
          "• Количество потерянных продаж: 0.26 ед./год\n"
          "• Средний остаток товара на складе: 28.52 ед.\n"
-         "Вывод по варианту: Избыточный уровень запасов. Дефицит практически полностью ликвидирован (Fill Rate 99.98%), однако средний складской остаток возрастает до 28.52 ед. (+46%). Переплата за хранение (+3 272.3 руб.) превышает дополнительный доход от продаж (+2 552.6 руб.), приводя к снижению чистой прибыли на 901.7 руб."),
+         "Вывод по варианту: Избыточный уровень запасов. Дефицит практически полностью ликвидирован (Fill Rate 99.98%), однако средний складской остаток возрастает до 28.52 ед. (+46%). Переплата за хранение (+3 272.3 руб.) и рост затрат на оформление заказов (+182.0 руб.) превышают дополнительный доход от продаж (+2 552.6 руб.), что снижает чистую прибыль на 901.7 руб."),
 
         ("Вариант 3 (Спрос U[0, 8], Порог заказа ≤ 30 единиц):",
          "• Средняя прибыль в год: 40 714.62 руб.\n"
@@ -373,13 +472,13 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
     add_h2("2.4. Диаграмма по сравнению прибыли всех 6 вариантов")
     add_p("Для наглядного сопоставления финансовых результатов по всем 6 исследуемым сочетаниям спроса и пороговых правил построена столбчатая диаграмма среднегодовой прибыли:")
 
-    if os.path.exists("profit_comparison.png"):
+    if (FIGURES_DIR / "profit_comparison.png").exists():
         p_img1 = doc.add_paragraph()
         p_img1.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_img1.paragraph_format.space_before = Pt(6)
         p_img1.paragraph_format.space_after = Pt(2)
         run_img1 = p_img1.add_run()
-        run_img1.add_picture("profit_comparison.png", width=Inches(6.2))
+        run_img1.add_picture(str(FIGURES_DIR / "profit_comparison.png"), width=Inches(6.2))
 
         p_cap1 = doc.add_paragraph()
         p_cap1.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -388,15 +487,15 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
         r_c1.font.size = Pt(9.5)
         r_c1.font.italic = True
 
-    add_p("На диаграмме (Рис. 1) отчетливо видно фундаментальное различие в поведении функции прибыли в зависимости от интенсивности покупательского спроса: при обычном спросе U[0, 8] функция прибыли монотонно убывает с ростом порога (максимум при пороге ≤ 10), тогда как при повышенном спросе U[0, 12] функция прибыли имеет выраженную выпуклую форму с абсолютным максимумом при пороге ≤ 20.")
+    add_p("На диаграмме (Рис. 1) отчетливо видно фундаментальное различие в поведении функции прибыли в зависимости от интенсивности покупательского спроса: при обычном спросе U[0, 8] функция прибыли монотонно убывает с ростом порога (максимум при пороге ≤ 10), тогда как при повышенном спросе U[0, 12] функция прибыли имеет вид с выраженным максимумом при пороге ≤ 20.")
 
-    if os.path.exists("tradeoff_analysis.png"):
+    if (FIGURES_DIR / "tradeoff_analysis.png").exists():
         p_img2 = doc.add_paragraph()
         p_img2.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_img2.paragraph_format.space_before = Pt(8)
         p_img2.paragraph_format.space_after = Pt(2)
         run_img2 = p_img2.add_run()
-        run_img2.add_picture("tradeoff_analysis.png", width=Inches(6.2))
+        run_img2.add_picture(str(FIGURES_DIR / "tradeoff_analysis.png"), width=Inches(6.2))
 
         p_cap2 = doc.add_paragraph()
         p_cap2.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -411,8 +510,8 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
 
     add_h3("Динамика показателей при обычном спросе U[0, 8]:")
     add_bullet("смена порога с 10 на 20 приводит к снижению прибыли на 901.7 руб. (-2.0%), а переход с 20 на 30 — к дополнительному обвалу прибыли на 3 639.0 руб. (-8.2%). Общая потеря прибыли от завышения порога с 10 до 30 составляет 4 540.6 руб.", "Прибыль (руб.): ")
-    add_bullet("снижаются с 64.08 ед. (при пороге 10) до 0.26 ед. (при пороге 20) и 0.00 ед. (при пороге 30). Ликвидация последних 64 единиц дефицита спасает лишь 2 563 руб. выручки.", "Потерянные продажи: ")
-    add_bullet("увеличивается с 19.55 ед. до 28.52 ед. (+46%) и до 38.44 ед. (+97%). Затраты на хранение возрастают с 7 135.7 руб. до 10 408.0 руб. (+3 272 руб.) и 14 031.9 руб. (+6 896 руб.). Рост расходов на хранение на 169% полностью перечеркивает эффект спасения продаж.", "Складской запас: ")
+    add_bullet("снижаются с 64.08 ед. (при пороге 10) до 0.26 ед. (при пороге 20) и 0.00 ед. (при пороге 30). Ликвидация 63.82 ед. дефицита спасает лишь 2 552.6 руб. выручки.", "Потерянные продажи: ")
+    add_bullet("увеличивается с 19.55 ед. до 28.52 ед. (+46%) и до 38.44 ед. (+97%). Затраты на хранение возрастают с 7 135.7 руб. до 10 408.0 руб. (+3 272 руб.) и 14 031.9 руб. (+6 896 руб.). Рост расходов на хранение почти в 2 раза (+96.6%) полностью перечеркивает эффект спасения продаж.", "Складской запас: ")
 
     add_h3("Динамика показателей при повышенном спросе U[0, 12]:")
     add_bullet("смена порога с 10 на 20 обеспечивает мощнейший прирост прибыли на +6 751.0 руб. (+10.4%!). Однако дальнейшее повышение порога с 20 до 30 приводит к падению прибыли на 1 831.7 руб. (-2.5%).", "Прибыль (руб.): ")
@@ -474,7 +573,7 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
 
     add_h3("1. Ожидаемый спрос за время выполнения заказа (Lead Time Demand, LTD):")
     add_p("Срок поставки товара составляет строго L = 3 календарных дня:")
-    add_bullet("E[D] = 4.0 ед./день. Ожидаемый спрос за 3 дня доставки составляет E[D_LT] = 3 × 4.0 = 12.0 единиц. Порог заказа 10 находится очень близко к этой величине (10 против 12). Дефицит возникает исключительно в те дни, когда случайный спрос превышает среднее значение. В среднем за год теряется лишь 64 единицы спроса, что эквивалентно 2 563 руб. маржи. Однако экономия на складском хранении по сравнению с порогом 20 составляет 3 272 руб.! Разница в +709 руб. делает стратегию порога ≤ 10 безоговорочно выигрышной. Стратегия «бережливого склада» (Lean Inventory) полностью себя оправдывает.", "При обычном спросе U[0, 8]: ")
+    add_bullet("E[D] = 4.0 ед./день. Ожидаемый спрос за 3 дня доставки составляет E[D_LT] = 3 × 4.0 = 12.0 единиц. Порог заказа 10 находится очень близко к этой величине (10 против 12). Дефицит возникает исключительно в те дни, когда случайный спрос превышает среднее значение. В среднем за год теряется 64.08 ед. спроса (относительно порога 20 — 63.82 ед.), что эквивалентно 2 552.6 руб. маржи. Однако экономия на складском хранении по сравнению с порогом 20 составляет 3 272.3 руб., а экономия на оформлении заказов — ещё 182.0 руб. Итоговый чистый выигрыш — 901.7 руб. в пользу порога 10. Стратегия «бережливого склада» (Lean Inventory) полностью себя оправдывает.", "При обычном спросе U[0, 8]: ")
     add_bullet("E[D] = 6.0 ед./день. Ожидаемый спрос за время доставки возрастает до E[D_LT] = 3 × 6.0 = 18.0 единиц (а максимально возможный — до 36 единиц!). Порог заказа 10 единиц оказывается СУЩЕСТВЕННО НИЖЕ среднего спроса за период доставки (10 < 18). Это гарантирует возникновение дефицита практически в каждом цикле заказа: полки магазина пустеют задолго до прихода машины. Потери составляют 289.75 единиц в год (упущенная маржа: 11 590 руб.). Переход к порогу 20 единиц формирует надежный страховой буфер (20 > 18), спасающий 244.4 продажи (+9 777 руб. дохода) при увеличении расходов на хранение всего на 2 398 руб. Чистый финансовый выигрыш составляет +6 751 руб.", "При повышенном спросе U[0, 12]: ")
 
     add_h3("2. Асимметрия затрат (Cost Asymmetry):")
@@ -485,7 +584,7 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
     add_p("Каждая потерянная продажа наносит магазину ущерб, эквивалентный стоимости хранения единицы товара в течение 40 календарных дней! Поэтому при высоком спросе, когда дефицит становится регулярным, любая попытка сэкономить на хранении за счёт занижения порога приводит к катастрофическим потерям маржи.")
 
     add_h3("3. Закон убывающей предельной доходности при пороге 30:")
-    add_p("Порог ≤ 30 единиц оказывается экономически неэффективным при любых уровнях спроса. Приближение коэффициента обслуживания Fill Rate к 100% требует содержания колоссального постоянного запаса (38.4 ед. при спросе [0, 8] и 32.5 ед. при спросе [0, 12]). Затраты на хранение растут экспоненциально, тогда как прирост выручки от ликвидации единичных остаточных потерь ничтожно мал. В итоге порог 30 проигрывает оптимуму 4 541 руб. при обычном спросе и 1 832 руб. при повышенном спросе.")
+    add_p("Порог ≤ 30 единиц оказывается экономически неэффективным при любых уровнях спроса. Приближение коэффициента обслуживания Fill Rate к 100% требует содержания колоссального постоянного запаса (38.4 ед. при спросе [0, 8] и 32.5 ед. при спросе [0, 12]). Затраты на хранение растут опережающими темпами (нелинейно), тогда как прирост выручки от ликвидации единичных остаточных потерь ничтожно мал. В итоге порог 30 проигрывает оптимуму 4 541 руб. при обычном спросе и 1 832 руб. при повышенном спросе.")
 
     # 2.7. Общий вывод
     add_h2("2.7. Общий вывод")
@@ -497,28 +596,111 @@ def build_docx(filename="REPORT_VARIANT_10.docx"):
     add_bullet("магазину рекомендуется перейти на двухуровневую адаптивную политику управления запасами: в спокойные сезоны поддерживать точку заказа на уровне ≤ 10 ед., а в пиковые периоды (праздники, промо-акции, высокий сезон) заблаговременно повышать точку заказа до ≤ 20 ед.", "5. Рекомендация для менеджмента: ")
     add_bullet("метод имитационного моделирования Монте-Карло с синхронизацией спроса (Common Random Numbers) доказал высокую статистическую устойчивость и позволил выявить тонкий экономический компромисс между затратами на хранение и издержками дефицита.", "6. Валидация метода: ")
 
-    # --- SECTION 3: INSTRUCTIONS ---
-    add_h1("3. Руководство по сборке и запуску программы")
-    add_p("Программный комплекс реализован на языке C++17 без внешних зависимостей. Структура файлов проекта:")
-    add_bullet("основной модуль симуляции (демо-пример, Монте-Карло, синхронизация CRN, экспорт данных).", "main.cpp: ")
-    add_bullet("модуль построения графических диаграмм высокого разрешения на Python (Matplotlib, Pandas).", "generate_plots.py: ")
-    add_bullet("скрипт сборки под Windows (компилятор MinGW g++ с флагами -O3 -std=c++17).", "build.bat: ")
-    add_bullet("кроссплатформенный сборочный сценарий для систем Linux / macOS.", "Makefile: ")
-    add_bullet("скрипт запуска под Windows.", "run.bat: ")
-    add_bullet("табличный экспорт результатов моделирования по 6 вариантам.", "results.csv: ")
+    # --- SECTION 3: ARCHITECTURE AND BUILD ---
+    add_h1("3. Архитектура программного комплекса и руководство по сборке")
 
-    add_p("Команды для сборки и запуска из консоли:")
-    add_callout("g++ -O3 -std=c++17 main.cpp -o store_sim.exe\n"
-                ".\\store_sim.exe [опции]\n\n"
-                "Поддерживаемые параметры командной строки:\n"
-                "  --demo            запуск пошаговой валидации контрольного примера (10 дней)\n"
-                "  --sim             запуск только статистической симуляции Монте-Карло\n"
-                "  --experiments N   количество годичных симуляций (по умолчанию 1000)\n"
-                "  --seed N          начальное значение генератора случайных чисел (по умолчанию 12345)",
-                "Инструкция по компиляции и аргументы:")
+    add_h2("3.1. Объектная модель")
+    add_p("Программный комплекс построен на объектно-ориентированном подходе, но исходный код "
+          "намеренно сжат до трёх файлов, чтобы его было удобно проверять вручную. Все объявления "
+          "классов находятся в store_sim.hpp, реализации — в store_sim.cpp, точка входа — в main.cpp.")
+    add_p("Основные компоненты приведены в таблице 3:")
+
+    table_arch = doc.add_table(rows=1, cols=2)
+    table_arch.alignment = WD_TABLE_ALIGNMENT.CENTER
+    set_table_borders(table_arch)
+
+    headers_arch = ["Компонент", "Назначение"]
+    for col_idx, h in enumerate(headers_arch):
+        cell = table_arch.cell(0, col_idx)
+        cell.text = h
+        set_cell_background(cell, "1B365D")
+        set_cell_margins(cell, 80, 80, 80, 80)
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        for run in p.runs:
+            run.font.bold = True
+            run.font.size = Pt(8.5)
+            run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+
+    architecture_rows = [
+        ["ModelConfig", "Параметры модели, значения по умолчанию и валидация"],
+        ["InventoryPolicy", "Пороговое правило пополнения и проверка условия заказа"],
+        ["DemandProfile", "Профиль спроса U[0, max] и генерация серии"],
+        ["StoreSimulator, SimulationResult, DailyRecord", "Имитация периода и посуточные/сводные результаты"],
+        ["MonteCarloEngine, AggregateStats", "Серия экспериментов, CRN и агрегированная статистика"],
+        ["ConsoleReport, CsvExporter", "Контрольный пример, таблицы, диаграмма и экспорт в CSV"],
+        ["CliOptions, CliParser, Application", "Разбор аргументов и оркестрация сценариев запуска"],
+        ["TextUtils, runSelfTests", "UTF-8-выравнивание, форматирование чисел и встроенные проверки"],
+    ]
+
+    for row_idx, row in enumerate(architecture_rows):
+        table_arch.add_row()
+        bg_col = "F2F4F7" if row_idx % 2 == 1 else "FFFFFF"
+        for col_idx, value in enumerate(row):
+            cell = table_arch.cell(row_idx + 1, col_idx)
+            cell.text = value
+            set_cell_background(cell, bg_col)
+            set_cell_margins(cell, 60, 60, 60, 60)
+            p = cell.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            for run in p.runs:
+                run.font.size = Pt(8.5)
+
+    add_p("Схема взаимодействия компонентов: main → CliParser → Application → "
+          "StoreSimulator / MonteCarloEngine → ConsoleReport / CsvExporter. "
+          "Класс StoreSimulator не зависит от способа генерации спроса, поэтому один и тот же "
+          "вектор спроса может быть подан на вход всем пороговым стратегиям (Common Random Numbers). "
+          "Режим --test запускает встроенные проверки без отдельного тестового файла.")
+
+    add_h2("3.2. Структура проекта")
+    add_p("Файлы проекта организованы по назначению:")
+    add_bullet("все объявления классов, структур и функций.", "store_sim.hpp: ")
+    add_bullet("реализация классов и встроенные проверки runSelfTests().", "store_sim.cpp: ")
+    add_bullet("точка входа приложения.", "main.cpp: ")
+    add_bullet("сборка проекта и регистрация CTest-проверки.", "CMakeLists.txt: ")
+    add_bullet("скрипты построения графиков и генерации документации.", "scripts/: ")
+    add_bullet("исходный отчёт, сгенерированный отчёт и рисунки.", "docs/: ")
+    add_bullet("результаты моделирования в формате CSV.", "data/results.csv: ")
+    add_bullet("вспомогательные скрипты сборки и запуска для Windows.", "build.bat, run.bat: ")
+    add_bullet("кроссплатформенная обёртка над CMake для Linux/macOS.", "Makefile: ")
+
+    add_h2("3.3. Сборка через CMake")
+    add_p("Проект собирается системой CMake (минимальная версия 3.16) и использует стандарт C++17. "
+          "Внешних библиотек для основной программы не требуется.")
+    add_callout("cmake -S . -B build -DCMAKE_BUILD_TYPE=Release\n"
+                "cmake --build build --config Release --parallel\n"
+                "ctest --test-dir build -C Release --output-on-failure\n\n"
+                "Windows: build.bat (сборка) и run.bat (запуск)\n"
+                "Linux/macOS: make, make run, make test",
+                "Команды сборки, тестирования и запуска:")
+    add_p("После сборки исполняемый файл находится в build/bin/store_sim.exe (Windows) "
+          "или build/bin/store_sim (Linux/macOS). Встроенные тесты также можно запустить напрямую: "
+          "build\\bin\\store_sim.exe --test (Windows) или ./build/bin/store_sim --test (Linux/macOS).")
+    add_p("Для macOS предусмотрена опция STORESIM_MACOS_UNIVERSAL=ON, собирающая универсальный "
+          "бинарник под Intel и Apple Silicon: "
+          "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSTORESIM_MACOS_UNIVERSAL=ON, "
+          "затем cmake --build build --parallel.")
+
+    add_h2("3.4. Параметры командной строки")
+    add_bullet("запуск только контрольного примера (10 дней).", "--demo: ")
+    add_bullet("запуск только статистической симуляции Монте-Карло.", "--sim: ")
+    add_bullet("выполнение встроенных проверок корректности модели.", "--test: ")
+    add_bullet("число годичных экспериментов (по умолчанию 1000).", "--experiments <N>: ")
+    add_bullet("начальное значение генератора случайных чисел (по умолчанию 12345).", "--seed <N>: ")
+    add_bullet("путь к CSV-файлу результатов (по умолчанию data/results.csv).", "--output <path>: ")
+    add_bullet("вывод справки по аргументам.", "--help, -h: ")
+
+    add_h2("3.5. Построение графиков и отчёта")
+    add_p("Для обновления рисунков и документа отчёта используются Python-скрипты:")
+    add_callout("python scripts/generate_plots.py\n"
+                "python scripts/build_full_report.py\n\n"
+                "Требования: Python 3, matplotlib, pandas, numpy, python-docx.\n"
+                "Скрипт графиков читает data/results.csv и сохраняет рисунки в docs/figures/.\n"
+                "Скрипт отчёта формирует docs/REPORT_VARIANT_10.docx.",
+                "Генерация графиков и отчёта:")
 
     doc.save(filename)
     print(f"Successfully generated {filename}")
 
 if __name__ == "__main__":
-    build_docx("REPORT_VARIANT_10.docx")
+    build_docx()
