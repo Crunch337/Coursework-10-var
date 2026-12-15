@@ -33,3 +33,6 @@ docs/~$*
 # Environment & API keys
 api_keys_for_github.txt
 .env
+
+# Local report generator (not published)
+scripts/build_full_report.py
